@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSP MOVIES</title>
+<style>
+  :root{
+    --bg:#05080d; --ice:#9fd3ff; --ice2:#5aa9e6; --panel:rgba(10,18,30,.82); --line:rgba(159,211,255,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:#dcebff;font-family:"Segoe UI",Roboto,Arial,sans-serif}
+
+  /* ===== TV STAGE (image covers whole screen, screen area is placed in % of the image) ===== */
+  #stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100vw;height:100vh}
+  #tvImg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+  /* TV එකේ තිරය තියෙන තැන (image එකේ % වලින්). Calibrate බටන් එකෙන් හරි මෙතනින් හරි වෙනස් කරන්න */
+  #screen{position:absolute;left:39.3%;top:30.6%;width:38.4%;height:36.8%;background:#000;overflow:hidden;
+    box-shadow:0 0 40px rgba(90,169,230,.25) inset}
+  #screen iframe,#screen video{width:100%;height:100%;border:0;display:block;background:#000}
+  #idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;color:var(--ice);background:radial-gradient(circle,#10202f,#03070b);letter-spacing:.15em;padding:10px}
+  #idle b{font-size:clamp(14px,3vw,38px)}
+  #idle small{opacity:.7;margin-top:8px;font-size:clamp(9px,1.2vw,14px)}
+
+
+  /* ===== TOP LEFT BAR ===== */
+  #topbar{position:fixed;top:10px;left:10px;z-index:20;display:flex;align-items:center;gap:10px;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;backdrop-filter:blur(6px)}
+  #topbar h1{font-size:15px;letter-spacing:.25em;color:var(--ice);text-shadow:0 0 8px rgba(90,169,230,.7)}
+  .ibtn{background:transparent;border:1px solid var(--line);color:var(--ice);border-radius:6px;padding:3px 8px;cursor:pointer;font-size:13px}
+  .ibtn:hover{background:rgba(90,169,230,.2)} .ibtn.on{background:var(--ice2);color:#02101e}
+
+  /* ===== DVD PLAYER (bottom left) ===== */
+  #dvd{position:fixed;left:12px;bottom:38px;z-index:20;width:230px;background:linear-gradient(#1b232d,#0c1218);
+    border:1px solid #2c3a49;border-radius:8px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.7)}
+  #dvd .row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  #dvd .slot{height:6px;background:#000;border-radius:3px;margin:6px 0;box-shadow:0 0 0 1px #333 inset}
+  #dvd .led{width:7px;height:7px;border-radius:50%;background:#2a4;box-shadow:0 0 6px #2f6;animation:blink 2s infinite}
+  @keyframes blink{50%{opacity:.3}}
+  #dvd .label{font-size:10px;letter-spacing:.2em;color:#7fa0bd}
+  #nowPlaying{font-size:11px;color:var(--ice);margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dbtn{background:#18222d;border:1px solid #33475c;color:var(--ice);border-radius:4px;cursor:pointer;padding:4px 7px;font-size:12px}
+  .dbtn:hover{background:#25374a}
+  #selectBtn{width:100%;margin-top:5px;padding:6px;font-weight:600;letter-spacing:.1em}
+  #ctrls{display:flex;gap:4px;justify-content:space-between;margin-top:5px}
+
+  /* ===== LIST MODAL ===== */
+  #modal{position:fixed;inset:0;z-index:50;background:rgba(2,6,12,.8);display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+  #modal.show{display:flex}
+  #box{width:min(760px,94vw);max-height:84vh;overflow:auto;background:#0b1520;border:1px solid var(--line);border-radius:12px;padding:16px}
+  #box h2{color:var(--ice);font-size:16px;letter-spacing:.2em;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+  .card{cursor:pointer;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#101e2d;transition:.2s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 0 14px rgba(90,169,230,.5)}
+  .card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#12212f}
+  .card div{padding:6px;font-size:12px;text-align:center}
+  .eps{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+  .ep{padding:10px 6px;text-align:center;border:1px solid var(--line);border-radius:6px;cursor:pointer;background:#101e2d;font-size:13px}
+  .ep:hover{background:#1c3550} .ep.off{opacity:.35;cursor:not-allowed}
+  .desc{font-size:12px;opacity:.75;margin-bottom:10px}
+
+  /* ===== BOTTOM BAR ===== */
+  #bottombar{position:fixed;left:0;right:0;bottom:0;height:28px;z-index:20;background:var(--panel);border-top:1px solid var(--line);
+    text-align:center;line-height:28px;font-size:12px;letter-spacing:.2em;color:var(--ice)}
+
+  /* ===== CALIBRATE PANEL ===== */
+  #cal{position:fixed;right:10px;top:10px;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:none;font-size:12px;width:230px}
+  #cal.show{display:block} #cal label{display:block;margin-top:6px}
+  #cal input{width:100%} #cal code{display:block;margin-top:8px;background:#000;padding:5px;border-radius:4px;font-size:11px;word-break:break-all}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <img id="tvImg" src="https://cdn.phototourl.com/anon/2026-12-06-cb2fe68d-c48b-498c-b8cb-2b20fa892b1e.png" alt="TV">
+  <div id="screen">
+    <div id="idle"><b>DSP MOVIES</b><small>Select a movie on the DVD player.</small></div>
+  </div>
+  <div id="cold"></div>
+  <canvas id="rain"></canvas>
+</div>
+
+<!-- Top left -->
+<div id="topbar">
+  <h1>DSP MOVIES</h1>
+  <button class="ibtn" id="rainBtn" title="rain">🌧️</button>
+  <button class="ibtn" id="windBtn" title="wind">💨</button>
+  <button class="ibtn" id="calBtn" title="TV screen">⚙️</button>
+</div>
+
+<!-- DVD player -->
+<div id="dvd">
+  <div class="row"><span class="label">DVD PLAYER</span><span class="led"></span></div>
+  <div class="slot"></div>
+  <div id="nowPlaying">— Not selected —</div>
+  <div id="ctrls">
+    <button class="dbtn" id="prevBtn" title="Previous">⏮</button>
+    <button class="dbtn" id="playBtn" title="Play / Pause">⏯</button>
+    <button class="dbtn" id="stopBtn" title="Stop">⏹</button>
+    <button class="dbtn" id="nextBtn" title="Next">⏭</button>
+  </div>
+  <button class="dbtn" id="selectBtn">⏏ SELECT FILM</button>
+</div>
+
+<!-- Modal -->
+<div id="modal"><div id="box"></div></div>
+
+<!-- Calibrate -->
+<div id="cal">
+  <b>TV screen position</b>
+  <label>left <input type="range" id="cL" min="0" max="100" step="0.1"></label>
+  <label>top <input type="range" id="cT" min="0" max="100" step="0.1"></label>
+  <label>width<input type="range" id="cW" min="5" max="100" step="0.1"></label>
+  <label>height <input type="range" id="cH" min="5" max="100" step="0.1"></label>
+  <code id="cOut"></code>
+  <button class="dbtn" style="margin-top:8px;width:100%" id="cClose">close</button>
+</div>
+
+<div id="bottombar">CREATED BY IZURU CHAMODYA </div>
+
+<script>
+/* =====================================================================
+   ★ ෆිල්ම් / සීරීස් ලිස්ට් එක — මෙතනින් වෙනස් කරන්න / අලුත් ඒවා එකතු කරන්න ★
+   type: "drive"  → Google Drive link එකක් (share link එක කෙලින්ම දාන්න)
+   type: "video"  → කෙලින්ම .mp4 link එකක් (මේකට Pause බටන් එක වැඩ කරනවා)
+   link එක හිස්("") නම් "ඉක්මනින්" කියලා පෙන්නනවා.
+   ===================================================================== */
+const LIBRARY = [
+  {
+    title: "Season 1",
+    desc: "TV Series",
+    poster: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh4LzsqGoVWJ5Ybw6ljm8yQI4Fk-LtZs5bS6QfmuIaqlMWN8YY5lwWNzeMIU8AlG9VOyhbRg4HPpN2vqhtdejA5gH38P32REQr4ChDprueXTCEZIjTSByyjSW-VYHS_KfFT-J3RIv6Z3dy90olaEp9I-KVM8j7dfMzwOA3aaFOrkS0i4fut1Sc3Gzd4qwez/s320/WhatsApp%20Image%202025-12-13%20at%206.42.31%20PM.jpeg",
+    episodes: [
+      { name: "Episode 1",  type: "drive", link: "https://drive.google.com/file/d/1riH4ocIlh7b8gBBj-1E8vejbrY1zz68y/view" },
+      { name: "Episode 2",  type: "drive", link: "https://drive.google.com/file/d/1CEsXF2nZBKa_xdCYWu4wtxQ4NQT2ifOh/view" },
+      { name: "Episode 3",  type: "drive", link: "https://drive.google.com/file/d/1ydS8l68NbKlKpnMhf7h5zmFc8g4fzTRb/view" },
+      { name: "Episode 4",  type: "drive", link: "https://drive.google.com/file/d/10S2HSdd7q5C3_zwKDUz_6FD3xQayvi74/view" },
+      { name: "Episode 5",  type: "drive", link: "https://drive.google.com/file/d/1XxGgFJQ6Q8mkNNUbE-V16-FSp7daVx8W/view?t=2.297" },
+      { name: "Episode 6",  type: "drive", link: "https://drive.google.com/file/d/1LI1Rl5wxFlEL8bygtU5I9afFAj8xbMSW/view" },
+      { name: "Episode 7",  type: "drive", link: "https://drive.google.com/file/d/1ePnSZAxTw4TSK8jLnbl0OEZI4jkqh5BM/view?t=2.472" },
+      { name: "Episode 8",  type: "drive", link: "https://drive.google.com/file/d/1Qx6c8_v5_tUSfrs9NXVtFXHasvhNara-/view" },
+      { name: "Episode 9",  type: "drive", link: "https://drive.google.com/file/d/1LbMSos0ziizEG0w8Ee017_cnYyewOB6q/view" },
+      { name: "Episode 10", type: "drive", link: "https://drive.google.com/file/d/1BVSZgig46W84HX2MQXI7NipNLOOSGK9X/view" }
+    ]
+  }
+  /* අලුත් ෆිල්ම් එකක් එකතු කරන්න ක්‍රමය (උඩ } පස්සේ කොමා එකක් දාලා): */
+  ,{
+    title: "Avatar (2009)", desc: "Film", poster: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfOTscQBFxR93glOuQmNqHfDdev-j4kafhSbS9JqGlFU2ALev95fY2dRn1EptlPtGiDi0oOQW6O_lm3zq8_3VLDhCehu5Vj9G_6UVyWY8NdYiROVkC_E7qmT5l493VtvORbm7SyMWCaLevqz3Fp1_Dp_Iw0g8NPo0nqTjtwMVoHWJX8xviU3PEvFzeakfW/s320/WhatsApp%20Image%202025-11-22%20at%203.20.08%20AM.jpeg",
+    episodes: [ { name: "Full Movie", type: "drive", link: "https://drive.google.com/file/d/1CKfgiJLpIDT4sXj2xtr0qlkBkltyGVnv/view" } ]
+
+   }
+  /* අලුත් ෆිල්ම් එකක් එකතු කරන්න ක්‍රමය (උඩ } පස්සේ කොමා එකක් දාලා): */
+  ,{
+    title: "spider man 2 (2004)", desc: "Film", poster: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhhP3pLxBdNpF_sAoXdbUTAPGSBkNtV5_yJ13dszoaru2XoWcFX_1ypFpTjUgkKrYeFU5BAPsOERgI1XSFNriFRCduiUD8rLY-mWflZB4BqCWMBPiU5WQ2UKAd6Xg4QXjFCR1y_2PzpAmLaszOauechxTtyN0Sx6Xu7rtnO63CFSH3GBhPKRdl8RImKA9he/s320/20251030_221250.jpg",
+    episodes: [ { name: "Full Movie", type: "drive", link: "https://drive.google.com/file/d/17u9225T3T4tQJc78IFpO-agQZkmfas__/view" } ]
+  }
+  ,{
+    title: "Backroom (2026)", desc: "Film", poster: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi4A1lWv1_HBXcqvi-mQ8GctspclUgSZcl-JCs_lhD71-YpN0Q6B5-kilKeEbTUfLC4FzoU3SByV87WZJ-VcnAAmHq75tiYPQZO7btb4vQvyZKxvGy5ok9g37xvwza9lZ3fGRD8aXC7OchRbw5MdfohXuWoqKiTak1VpwEa-UwfgQDs1NlDr9GHsEyAgEGB/s320/WhatsApp%20Image%202026-07-14%20at%2012.34.28%20PM.jpeg",
+    episodes: [ { name: "Full Movie", type: "drive", link: "https://drive.google.com/file/d/175j0fPzhx2KemBg3uWOjLGNDAXGKUtDb/view" } ]
+  }
+ ,{
+    title: "Home Alone (1990)", desc: "Film", poster: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjuXb4RaxYMc6jd8OMov5fp9OiWdDp20D4mSxh9wv9BCn75FRkbOcn13bCrCuFz0kwk31hSng-ztHXOc2jzx768jT5OWte2gPXIPfLhaSGgSIgHuBVzjUtKQc3zcBJS2WamJsOy7ndxFm9HzXm2grSXSOMmzPdqo6J5aR_ErAbWC8nmkPLxxIMJ2EqHX9Un/s320/WhatsApp%20Image%202025-11-28%20at%2011.27.53%20PM.jpeg",
+    episodes: [ { name: "Full Movie", type: "drive", link: "https://drive.google.com/file/d/1xBxR-g5PVWT37bc9axRGlH0DOM2ooax3/view" } ]
+  }
+ ,{
+    title: "Tin Tin", desc: "Film", poster: "https://m.media-amazon.com/images/M/MV5BNDE5MDExNTQ1OF5BMl5BanBnXkFtZTcwMDIxMTM5Ng@@._V1_.jpg",
+    episodes: [ { name: "Full Movie", type: "drive", link: "https://drive.google.com/file/d/0B5JdZhlFCXatc0UyRHhLUDNXZ3c/view?resourcekey=0-P71cLboa36VjEepb38wSSw" } ]
+  }
+
+];
+
+/* ======================= TV SCREEN POSITION ======================= */
+const screenEl = document.getElementById('screen');
+const pos = Object.assign({l:22,t:18,w:56,h:55}, safeGet('dsp_screen'));
+function safeGet(k){ try{return JSON.parse(localStorage.getItem(k))}catch(e){return null} }
+function safeSet(k,v){ try{localStorage.setItem(k,JSON.stringify(v))}catch(e){} }
+function applyPos(){
+  screenEl.style.left=pos.l+'%'; screenEl.style.top=pos.t+'%';
+  screenEl.style.width=pos.w+'%'; screenEl.style.height=pos.h+'%';
+  document.getElementById('cL').value=pos.l; document.getElementById('cT').value=pos.t;
+  document.getElementById('cW').value=pos.w; document.getElementById('cH').value=pos.h;
+  document.getElementById('cOut').textContent=`left:${pos.l}%; top:${pos.t}%; width:${pos.w}%; height:${pos.h}%`;
+}
+[['cL','l'],['cT','t'],['cW','w'],['cH','h']].forEach(([id,k])=>{
+  document.getElementById(id).oninput=e=>{pos[k]=+e.target.value;applyPos();safeSet('dsp_screen',pos)};
+});
+document.getElementById('calBtn').onclick=()=>document.getElementById('cal').classList.toggle('show');
+document.getElementById('cClose').onclick=()=>document.getElementById('cal').classList.remove('show');
+applyPos();
+
+/* TV image  */
+const stage=document.getElementById('stage'), tvImg=document.getElementById('tvImg');
+function fitStage(){
+  const iw=tvImg.naturalWidth||16, ih=tvImg.naturalHeight||9;
+  const vw=innerWidth, vh=innerHeight, s=Math.max(vw/iw, vh/ih);
+  stage.style.width=iw*s+'px'; stage.style.height=ih*s+'px';
+  tvImg.style.objectFit='fill';
+}
+tvImg.onload=fitStage; addEventListener('resize',fitStage); fitStage();
+
+/* ======================= PLAYER ======================= */
+let curShow=null, curEp=-1, videoEl=null;
+const idle=document.getElementById('idle');
+const nowP=document.getElementById('nowPlaying');
+
+function driveId(url){ const m=url.match(/\/d\/([^/]+)/)||url.match(/[?&]id=([^&]+)/); return m?m[1]:null; }
+
+function clearScreen(){
+  [...screenEl.querySelectorAll('iframe,video')].forEach(n=>n.remove());
+  videoEl=null;
+}
+function play(showIdx, epIdx){
+  const show=LIBRARY[showIdx], ep=show.episodes[epIdx];
+  if(!ep||!ep.link) return;
+  curShow=showIdx; curEp=epIdx; clearScreen(); idle.style.display='none';
+  if(ep.type==='video'){
+    videoEl=document.createElement('video'); videoEl.src=ep.link; videoEl.controls=true; videoEl.autoplay=true;
+    videoEl.onended=()=>nextEp(); screenEl.appendChild(videoEl);
+  }else{
+    const id=driveId(ep.link); if(!id) return;
+    const f=document.createElement('iframe');
+    f.src=`https://drive.google.com/file/d/${id}/preview`;
+    f.allow='autoplay; fullscreen'; f.allowFullscreen=true; screenEl.appendChild(f);
+  }
+  nowP.textContent=`▶ ${show.title} — ${ep.name}`;
+}
+function stopAll(){
+  clearScreen(); idle.style.display='flex'; nowP.textContent='— තෝරලා නැහැ —'; curEp=-1;
+}
+function nextEp(){
+  if(curShow===null) return;
+  const eps=LIBRARY[curShow].episodes; let i=curEp+1;
+  while(i<eps.length && !eps[i].link) i++;
+  if(i<eps.length) play(curShow,i);
+}
+function prevEp(){
+  if(curShow===null) return;
+  const eps=LIBRARY[curShow].episodes; let i=curEp-1;
+  while(i>=0 && !eps[i].link) i--;
+  if(i>=0) play(curShow,i);
+}
+document.getElementById('nextBtn').onclick=nextEp;
+document.getElementById('prevBtn').onclick=prevEp;
+document.getElementById('stopBtn').onclick=stopAll;
+document.getElementById('playBtn').onclick=()=>{
+  if(videoEl){ videoEl.paused?videoEl.play():videoEl.pause(); }
+  else if(curShow!==null && curEp>=0){
+    /* Google Drive player එක පිටතින් pause කරන්න බැහැ; ඒකේම ඇති play/pause බටන් එක භාවිතා කරන්න */
+    nowP.textContent='ℹ️ තිරයේ ඇති play/pause භාවිතා කරන්න';
+    setTimeout(()=>{const s=LIBRARY[curShow],e=s.episodes[curEp];nowP.textContent=`▶ ${s.title} — ${e.name}`},2500);
+  }
+};
+
+/* ======================= LIST MODAL ======================= */
+const modal=document.getElementById('modal'), box=document.getElementById('box');
+function showList(){
+  box.innerHTML=`<h2>FILM LIST <button class="ibtn" id="mClose">✕</button></h2><div class="grid"></div>`;
+  const g=box.querySelector('.grid');
+  LIBRARY.forEach((s,i)=>{
+    const c=document.createElement('div'); c.className='card';
+    c.innerHTML=`<img src="${s.poster||''}" alt=""><div>${s.title}</div>`;
+    c.onclick=()=>showEpisodes(i); g.appendChild(c);
+  });
+  document.getElementById('mClose').onclick=()=>modal.classList.remove('show');
+  modal.classList.add('show');
+}
+function showEpisodes(i){
+  const s=LIBRARY[i];
+  box.innerHTML=`<h2>${s.title} <span><button class="ibtn" id="mBack">← back</button> <button class="ibtn" id="mClose">✕</button></span></h2>
+    <div class="desc">${s.desc||''}</div><div class="eps"></div>`;
+  const g=box.querySelector('.eps');
+  s.episodes.forEach((e,j)=>{
+    const d=document.createElement('div'); d.className='ep'+(e.link?'':' off');
+    d.textContent=e.link?e.name:e.name+' (As soon as possible)';
+    if(e.link) d.onclick=()=>{play(i,j);modal.classList.remove('show')};
+    g.appendChild(d);
+  });
+  document.getElementById('mBack').onclick=showList;
+  document.getElementById('mClose').onclick=()=>modal.classList.remove('show');
+}
+document.getElementById('selectBtn').onclick=showList;
+modal.onclick=e=>{ if(e.target===modal) modal.classList.remove('show') };
+
+/* ======================= RAIN VISUAL ======================= */
+const cv=document.getElementById('rain'), cx=cv.getContext('2d');
+let drops=[];
+function sizeRain(){ cv.width=innerWidth; cv.height=innerHeight;
+  drops=Array.from({length:Math.floor(innerWidth/5)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,l:10+Math.random()*18,v:12+Math.random()*10}));}
+addEventListener('resize',sizeRain); sizeRain();
+(function loop(){
+  cx.clearRect(0,0,cv.width,cv.height); cx.strokeStyle='rgba(170,210,255,.35)'; cx.lineWidth=1; cx.beginPath();
+  for(const d of drops){ cx.moveTo(d.x,d.y); cx.lineTo(d.x-d.l*.15,d.y+d.l); d.y+=d.v; d.x-=d.v*.15;
+    if(d.y>cv.height){d.y=-20;d.x=Math.random()*cv.width+50} }
+  cx.stroke(); requestAnimationFrame(loop);
+})();
+
+/* ======================= RAIN + WIND SOUND (Web Audio, ෆයිල් අවශ්‍ය නැහැ) ======================= */
+let ac=null, rainG=null, windG=null;
+function noiseBuf(){ const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return b; }
+function initAudio(){
+  if(ac) return; ac=new (window.AudioContext||window.webkitAudioContext)();
+  // rain
+  const r=ac.createBufferSource(); r.buffer=noiseBuf(); r.loop=true;
+  const rf=ac.createBiquadFilter(); rf.type='highpass'; rf.frequency.value=1200;
+  const rf2=ac.createBiquadFilter(); rf2.type='lowpass'; rf2.frequency.value=9000;
+  rainG=ac.createGain(); rainG.gain.value=0; r.connect(rf).connect(rf2).connect(rainG).connect(ac.destination); r.start();
+  // wind
+  const w=ac.createBufferSource(); w.buffer=noiseBuf(); w.loop=true;
+  const wf=ac.createBiquadFilter(); wf.type='bandpass'; wf.frequency.value=400; wf.Q.value=0.8;
+  const lfo=ac.createOscillator(); lfo.frequency.value=0.12;
+  const lg=ac.createGain(); lg.gain.value=250; lfo.connect(lg).connect(wf.frequency); lfo.start();
+  windG=ac.createGain(); windG.gain.value=0; w.connect(wf).connect(windG).connect(ac.destination); w.start();
+}
+function toggle(btn,gainNode,vol){
+  initAudio(); const g=btn.id==='rainBtn'?rainG:windG; const on=!btn.classList.contains('on');
+  btn.classList.toggle('on',on); g.gain.setTargetAtTime(on?vol:0,ac.currentTime,0.3);
+  if(ac.state==='suspended') ac.resume();
+}
+document.getElementById('rainBtn').onclick=e=>toggle(e.currentTarget,null,0.35);
+document.getElementById('windBtn').onclick=e=>toggle(e.currentTarget,null,0.45);
+</script>
+</body>
+</html>
