@@ -167,7 +167,10 @@ const LIBRARY = [
     title: "Tin Tin", desc: "Film", poster: "https://m.media-amazon.com/images/M/MV5BNDE5MDExNTQ1OF5BMl5BanBnXkFtZTcwMDIxMTM5Ng@@._V1_.jpg",
     episodes: [ { name: "Full Movie", type: "drive", link: "https://drive.google.com/file/d/0B5JdZhlFCXatc0UyRHhLUDNXZ3c/view?resourcekey=0-P71cLboa36VjEepb38wSSw" } ]
   }
-
+ ,{
+    title: "Tin Tin", desc: "Film", poster: "https://m.media-amazon.com/images/M/MV5BNDE5MDExNTQ1OF5BMl5BanBnXkFtZTcwMDIxMTM5Ng@@._V1_.jpg",
+    episodes: [ { name: "Full Movie", type: "drive", link: "https://cartoons.lk/the-garfield-2024-sinhala-dubbed-movie/" } ]
+  }
 ];
 
 /* ======================= TV SCREEN POSITION ======================= */
@@ -247,7 +250,7 @@ document.getElementById('playBtn').onclick=()=>{
   if(videoEl){ videoEl.paused?videoEl.play():videoEl.pause(); }
   else if(curShow!==null && curEp>=0){
     /* Google Drive player එක පිටතින් pause කරන්න බැහැ; ඒකේම ඇති play/pause බටන් එක භාවිතා කරන්න */
-    nowP.textContent='ℹ️ තිරයේ ඇති play/pause භාවිතා කරන්න';
+    nowP.textContent='ℹ️Use the play/pause controls on the screen.';
     setTimeout(()=>{const s=LIBRARY[curShow],e=s.episodes[curEp];nowP.textContent=`▶ ${s.title} — ${e.name}`},2500);
   }
 };
